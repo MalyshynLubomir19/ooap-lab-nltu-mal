@@ -1,0 +1,112 @@
+@startuml
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+hide circle
+title Діаграма класів — Лабораторна №2, варіант 2 (шаблон Builder)
+
+class Program <<Client>> {
+  + {static} Main() : void
+  - {static} Pack(line, builder) : void
+  - {static} ReadPrice(name, defaultPrice) : decimal
+}
+
+class PackagingLine <<Director>> {
+  - builder : GiftSetBuilder
+  --
+  + SetBuilder(newBuilder : GiftSetBuilder) : void
+  + PackGiftSet() : void
+  + GetGiftSet() : GiftSet
+}
+
+abstract class GiftSetBuilder <<Builder>> {
+  + {static} NominalWeight : int = 1000
+  + {static} Tolerance : int = 20
+  # Set : GiftSet {get; private set}
+  # Prices : PriceList {get; private set}
+  + {abstract} SetName : string {get}
+  --
+  # GiftSetBuilder(prices : PriceList)
+  + CreateNewSet() : void
+  + GetGiftSet() : GiftSet
+  + {abstract} AddLollipops() : void
+  + {abstract} AddChocolates() : void
+  + {abstract} AddWafers() : void
+  + {abstract} AddDragee() : void
+  + {abstract} SetPackaging() : void
+  + CalculatePrice() : void
+}
+
+class LasunkaBuilder <<ConcreteBuilder>> {
+  + SetName : string {get}
+  + AddLollipops() / AddChocolates()
+  + AddWafers() / AddDragee()
+  + SetPackaging() : void
+}
+class NamynaikoBuilder <<ConcreteBuilder>> {
+  + SetName : string {get}
+  + AddLollipops() / AddChocolates()
+  + AddWafers() / AddDragee()
+  + SetPackaging() : void
+}
+class PanKotskyiBuilder <<ConcreteBuilder>> {
+  + SetName : string {get}
+  + AddLollipops() / AddChocolates()
+  + AddWafers() / AddDragee()
+  + SetPackaging() : void
+}
+
+class GiftSet <<Product>> {
+  - weights : Dictionary<SweetType, int>
+  + Name : string
+  + Category : string
+  + Box : string
+  + BoxPrice : decimal
+  + Price : decimal
+  + TotalWeight : int {get}
+  --
+  + AddSweets(type : SweetType, grams : int) : void
+  + GetWeight(type : SweetType) : int
+  + GetSweetTypes() : IEnumerable<SweetType>
+  + ToString() : string
+}
+
+class PriceList {
+  - pricePerKg : Dictionary<SweetType, decimal>
+  --
+  + SetPrice(type : SweetType, price : decimal) : void
+  + GetPrice(type : SweetType) : decimal
+  + {static} GetName(type : SweetType) : string
+}
+
+enum SweetType {
+  Lollipops
+  Chocolates
+  Wafers
+  Dragee
+}
+
+GiftSetBuilder <|-- LasunkaBuilder
+GiftSetBuilder <|-- NamynaikoBuilder
+GiftSetBuilder <|-- PanKotskyiBuilder
+
+Program ..> PackagingLine : uses
+Program ..> PriceList : creates
+Program ..> GiftSet : отримує
+PackagingLine o-- "1" GiftSetBuilder : builder
+GiftSetBuilder --> "1" GiftSet : будує
+GiftSetBuilder --> "1" PriceList : prices
+GiftSet ..> SweetType
+PriceList ..> SweetType
+
+note right of PackagingLine
+  PackGiftSet() задає порядок кроків:
+  CreateNewSet → AddLollipops → AddChocolates →
+  AddWafers → AddDragee → SetPackaging → CalculatePrice
+end note
+@enduml

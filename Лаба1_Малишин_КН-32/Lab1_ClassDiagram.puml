@@ -1,0 +1,79 @@
+@startuml
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+hide circle
+title Діаграма класів — Лабораторна №1, варіант 2 (шаблон Proxy)
+
+class Program <<Client>> {
+  + {static} Main() : void
+  - {static} PrintAll(library : IBookCollection) : void
+  - {static} PrintList(books : List<Book>) : void
+}
+
+interface IBookCollection <<interface>> {
+  + Count : int {get}
+  + this[index : int] : Book {get}
+  + Add(book : Book) : void
+  + FindByAuthor(author : string) : List<Book>
+  + Remove(title : string) : bool
+}
+
+class BookCollectionProxy <<Proxy>> {
+  - realCollection : BookCollection
+  - role : UserRole
+  --
+  + BookCollectionProxy(role : UserRole)
+  + SetRole(newRole : UserRole) : void
+  - Real : BookCollection {get}
+  + Count : int {get}
+  + this[index : int] : Book {get}
+  + Add(book : Book) : void
+  + FindByAuthor(author : string) : List<Book>
+  + Remove(title : string) : bool
+  - CheckLibrarian(operation : string) : bool
+  - Log(message : string) : void
+}
+
+class BookCollection <<Service>> {
+  - books : List<Book>
+  --
+  + Count : int {get}
+  + this[index : int] : Book {get}
+  + Add(book : Book) : void
+  + FindByAuthor(author : string) : List<Book>
+  + Remove(title : string) : bool
+}
+
+class Book {
+  + Title : string {get; private set}
+  + Author : string {get; private set}
+  + Year : int {get; private set}
+  --
+  + Book(title : string, author : string, year : int)
+  + ToString() : string
+}
+
+enum UserRole {
+  Reader
+  Librarian
+}
+
+Program --> IBookCollection : uses
+IBookCollection <|.. BookCollectionProxy
+IBookCollection <|.. BookCollection
+BookCollectionProxy "1" --> "0..1" BookCollection : делегує виклики
+BookCollectionProxy --> UserRole
+BookCollection "1" o-- "0..*" Book : books
+
+note bottom of BookCollectionProxy
+  Перевіряє права доступу, дані та індекси,
+  веде журнал і лише потім делегує виклик
+  реальній колекції (створює її при першому зверненні).
+end note
+@enduml

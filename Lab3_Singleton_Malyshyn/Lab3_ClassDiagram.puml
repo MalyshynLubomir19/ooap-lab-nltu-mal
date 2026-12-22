@@ -1,0 +1,81 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+hide circle
+title Діаграма класів — Лабораторна №3, варіант 2 (шаблон Singleton, лінива ініціалізація)
+
+class Program <<Client>> {
+  + {static} Main() : void
+  - {static} Head(array : int[], count : int) : string
+  - {static} YesNo(value : bool) : string
+}
+
+class SortLogger <<Singleton>> {
+  - {static} instance : SortLogger = null
+  - {static} sync : object {readOnly}
+  - {static} instancesCreated : int
+  - fileLock : object
+  - recordsCount : int
+  + FilePath : string {get; private set}
+  + CreatedAt : DateTime {get; private set}
+  + CreatedByThread : int {get; private set}
+  --
+  - SortLogger()
+  + {static} Instance : SortLogger {get}
+  + {static} IsCreated : bool {get}
+  + {static} InstancesCreated : int {get}
+  + RecordsCount : int {get}
+  + Write(algorithm : string, size : int, milliseconds : double, sorted : bool) : void
+  + ReadAll() : string[]
+}
+
+abstract class SortAlgorithm {
+  + {abstract} Name : string {get}
+  + Result : int[] {get; private set}
+  + ElapsedMs : double {get; private set}
+  + ThreadId : int {get; private set}
+  --
+  # {abstract} Sort(array : int[]) : void
+  + Run(source : int[]) : void
+  + {static} IsSorted(array : int[]) : bool
+  # {static} Swap(array : int[], i : int, j : int) : void
+}
+
+class BubbleSort {
+  + Name : string {get}
+  # Sort(array : int[]) : void
+}
+
+class ShellSort {
+  + Name : string {get}
+  # Sort(array : int[]) : void
+}
+
+class QuickSort {
+  + Name : string {get}
+  # Sort(array : int[]) : void
+  - QuickSortRange(array : int[], left : int, right : int) : void
+}
+
+SortAlgorithm <|-- BubbleSort
+SortAlgorithm <|-- ShellSort
+SortAlgorithm <|-- QuickSort
+
+Program ..> SortAlgorithm : запускає у 3 потоках
+Program ..> SortLogger : Instance
+SortAlgorithm ..> SortLogger : Instance.Write()
+SortLogger --> SortLogger : instance
+
+note right of SortLogger
+  Лінива ініціалізація: instance = null, доки
+  хтось уперше не звернеться до Instance.
+  Подвійна перевірка + lock — щоб три потоки
+  не створили три журнали. Конструктор private.
+  Усі потоки пишуть в один файл sort_times.txt.
+end note
+@enduml

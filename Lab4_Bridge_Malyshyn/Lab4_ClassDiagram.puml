@@ -1,0 +1,116 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+hide circle
+title Діаграма класів — Лабораторна №4, варіант 2 (шаблон Bridge, «Калькулятор»)
+
+class Program <<Client>> {
+  + {static} Main() : void
+}
+
+class Order <<Abstraction>> {
+  # calculator : ICalculatorImpl
+  # items : List<ItemInBOX>
+  + Number : string {get; private set}
+  + Calculator : ICalculatorImpl {get}
+  + ItemsCount : int {get}
+  --
+  + Order(number : string, calculator : ICalculatorImpl)
+  + SetCalculator(newCalculator : ICalculatorImpl) : void
+  + AddItem(id : string, quantity : int) : bool
+  + RemoveItem(id : string) : bool
+  + GetTotalQuantity() : int
+  + GetGoodsSum() : decimal
+  + <<virtual>> OrderType : string {get}
+  + <<virtual>> GetDiscount() : decimal
+  + <<virtual>> GetDeliveryPrice() : decimal
+  + GetTotalPrice() : decimal
+  + GetReceipt() : string
+  - Find(id : string) : ItemInBOX
+}
+
+class ExpressOrder <<RefinedAbstraction>> {
+  + ExpressOrder(number, calculator)
+  + OrderType : string {get}
+  + GetDeliveryPrice() : decimal
+}
+
+class PromoOrder <<RefinedAbstraction>> {
+  - {static} DiscountPercent : decimal = 10
+  + PromoCode : string {get; private set}
+  --
+  + PromoOrder(number, calculator, promoCode : string)
+  + OrderType : string {get}
+  + GetDiscount() : decimal
+}
+
+interface ICalculatorImpl <<Implementor>> {
+  + Name : string {get}
+  + DeliveryDescription : string {get}
+  + GetUnitPrice(id : string, quantity : int) : decimal
+  + GetDeliveryPrice(goodsSum : decimal, totalQuantity : int) : decimal
+}
+
+class RetailCalculator <<ConcreteImplementorA>> {
+  - {static} FreeDeliveryFrom : decimal = 2000
+  + Name : string {get}
+  + DeliveryDescription : string {get}
+  + GetUnitPrice(id : string, quantity : int) : decimal
+  + GetDeliveryPrice(goodsSum : decimal, totalQuantity : int) : decimal
+}
+
+class WholesaleCalculator <<ConcreteImplementorB>> {
+  - {static} FreeDeliveryFrom : decimal = 15000
+  + Name : string {get}
+  + DeliveryDescription : string {get}
+  + GetUnitPrice(id : string, quantity : int) : decimal
+  + GetDeliveryPrice(goodsSum : decimal, totalQuantity : int) : decimal
+}
+
+class ItemInBOX {
+  + Id : string {get; private set}
+  + Quantity : int {get; private set}
+  + Price : decimal {get; private set}
+  + Total : decimal {get}
+  --
+  + ItemInBOX(id : string, quantity : int, price : decimal)
+  + AddQuantity(quantity : int) : void
+  + SetPrice(price : decimal) : void
+}
+
+class PriceList <<static>> {
+  - {static} names : Dictionary<string, string>
+  - {static} prices : Dictionary<string, decimal>
+  + {static} Contains(id : string) : bool
+  + {static} GetBasePrice(id : string) : decimal
+  + {static} GetName(id : string) : string
+}
+
+Program ..> Order : uses
+Program ..> RetailCalculator : creates
+Program ..> WholesaleCalculator : creates
+
+Order <|-- ExpressOrder
+Order <|-- PromoOrder
+Order "1" *-- "0..*" ItemInBOX : items
+
+Order "0..*" o-right-> "1" ICalculatorImpl : calculator\n(міст)
+ICalculatorImpl <|.. RetailCalculator
+ICalculatorImpl <|.. WholesaleCalculator
+
+RetailCalculator ..> PriceList
+WholesaleCalculator ..> PriceList
+Order ..> PriceList
+
+note bottom of Order
+  AddItem(): price = calculator.GetUnitPrice(id, quantity)
+  GetTotalPrice() = товари − знижка + GetDeliveryPrice()
+  Види замовлень і калькулятори змінюються незалежно:
+  3 абстракції × 2 реалізації = 6 комбінацій.
+end note
+@enduml
